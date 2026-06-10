@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-surface text-gray-800 font-sans; }
+  * { @apply box-border; }
+}
+
+@layer components {
+  .btn { @apply px-3 py-1.5 rounded text-sm font-medium transition-colors cursor-pointer; }
+  .btn-primary { @apply btn bg-primary text-white hover:bg-primary-hover; }
+  .btn-ghost { @apply btn text-gray-700 hover:bg-gray-200; }
+  .card-item { @apply bg-white rounded shadow-sm p-2 cursor-pointer hover:shadow-md transition-shadow; }
+  .list-column { @apply bg-gray-100 rounded-xl p-2 w-72 flex-shrink-0; }
+}

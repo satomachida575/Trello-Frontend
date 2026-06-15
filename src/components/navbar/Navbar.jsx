@@ -4,9 +4,11 @@ import { useAuthStore } from '../../store/auth.store';
 import { useNotificationStore } from '../../store/notification.store';
 import { authApi } from '../../api/auth.api';
 import { searchApi } from '../../api/search.api';
+import { usePermission } from '../../hooks/usePermission';
 
 export default function Navbar() {
   const { user, logout } = useAuthStore();
+  const { isAdmin } = usePermission();
   const notifications = useNotificationStore((s) => s.notifications);
   const unread = notifications.filter((n) => !n.isRead).length;
   const navigate = useNavigate();
@@ -62,6 +64,9 @@ export default function Navbar() {
       </div>
 
       <div className="ml-auto flex items-center gap-3">
+        {isAdmin && (
+          <Link to="/admin" className="text-sm px-2 py-1 rounded bg-white/20 hover:bg-white/30">Admin</Link>
+        )}
         <div className="relative">
           <button className="relative p-1 rounded hover:bg-white/20">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

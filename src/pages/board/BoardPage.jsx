@@ -17,6 +17,7 @@ import CardDetail from '../../components/card/CardDetail';
 import { boardApi } from '../../api/board.api';
 import { listApi } from '../../api/list.api';
 import { cardApi } from '../../api/card.api';
+import { labelApi } from '../../api/label.api';
 import { useBoardStore } from '../../store/board.store';
 import { useSocket } from '../../hooks/useSocket';
 import { useBoardSocket } from '../../hooks/useBoardSocket';
@@ -28,6 +29,7 @@ export default function BoardPage() {
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [showAddList, setShowAddList] = useState(false);
   const [newListName, setNewListName] = useState('');
+  const [filterLabels, setFilterLabels] = useState(new Set());
 
   useSocket();
   useBoardSocket(boardId);
@@ -38,6 +40,18 @@ export default function BoardPage() {
     queryKey: ['board', boardId],
     queryFn: () => boardApi.getOne(boardId),
   });
+
+  const { data: labels = [] } = useQuery({
+    queryKey: ['labels', boardId],
+    queryFn: () => labelApi.getAll(boardId),
+  });
+
+  const toggleFilter = (id) =>
+    setFilterLabels((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
 
   useEffect(() => {
     if (boardData) setBoard(boardData);
@@ -99,8 +113,32 @@ export default function BoardPage() {
       style={{ background: board.background || 'linear-gradient(135deg,#0052cc,#0065ff)' }}
     >
       <Navbar />
-      <div className="flex items-center px-4 py-2">
+      <div className="flex items-center gap-3 px-4 py-2 flex-wrap">
         <h1 className="text-white font-bold text-xl">{board.name}</h1>
+        {labels.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-white/70 text-xs">Filter:</span>
+            {labels.map((l) => {
+              const active = filterLabels.has(l.id);
+              return (
+                <button
+                  key={l.id}
+                  onClick={() => toggleFilter(l.id)}
+                  className={`px-2 py-0.5 rounded text-xs text-white font-medium ${active ? 'ring-2 ring-white' : 'opacity-70 hover:opacity-100'}`}
+                  style={{ background: l.color }}
+                  title={l.name}
+                >
+                  {l.name || '  '}
+                </button>
+              );
+            })}
+            {filterLabels.size > 0 && (
+              <button onClick={() => setFilterLabels(new Set())} className="text-white/80 text-xs underline">
+                Clear
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <DndContext
@@ -120,6 +158,7 @@ export default function BoardPage() {
                 list={list}
                 onCardClick={setSelectedCardId}
                 boardId={boardId}
+                filterLabels={filterLabels}
               />
             ))}
           </SortableContext>
@@ -160,7 +199,7 @@ export default function BoardPage() {
       </DndContext>
 
       {selectedCardId && (
-        <CardDetail cardId={selectedCardId} onClose={() => setSelectedCardId(null)} />
+        <CardDetail cardId={selectedCardId} boardId={boardId} onClose={() => setSelectedCardId(null)} />
       )}
     </div>
   );

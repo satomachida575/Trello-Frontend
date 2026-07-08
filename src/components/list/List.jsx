@@ -7,7 +7,7 @@ import { cardApi } from '../../api/card.api';
 import { listApi } from '../../api/list.api';
 import { useBoardStore } from '../../store/board.store';
 
-export default function ListColumn({ list, onCardClick, boardId }) {
+export default function ListColumn({ list, onCardClick, boardId, filterLabels }) {
   const [showAddCard, setShowAddCard] = useState(false);
   const [cardTitle, setCardTitle] = useState('');
   const [editingName, setEditingName] = useState(false);
@@ -41,7 +41,10 @@ export default function ListColumn({ list, onCardClick, boardId }) {
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const cards = list.cards || [];
+  const allCards = list.cards || [];
+  const cards = filterLabels?.size
+    ? allCards.filter((c) => c.labels?.some(({ label }) => filterLabels.has(label.id)))
+    : allCards;
 
   return (
     <div ref={setNodeRef} style={style} className="list-column w-72 flex-shrink-0">

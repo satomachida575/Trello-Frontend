@@ -4,12 +4,14 @@ import { cardApi } from '../../api/card.api';
 import { commentApi } from '../../api/comment.api';
 import { checklistApi } from '../../api/checklist.api';
 import { format } from 'date-fns';
+import LabelPicker from './LabelPicker';
 
-export default function CardDetail({ cardId, onClose }) {
+export default function CardDetail({ cardId, boardId, onClose }) {
   const qc = useQueryClient();
   const [comment, setComment] = useState('');
   const [editingDesc, setEditingDesc] = useState(false);
   const [desc, setDesc] = useState('');
+  const [showLabels, setShowLabels] = useState(false);
 
   const { data: card } = useQuery({
     queryKey: ['card', cardId],
@@ -82,9 +84,9 @@ export default function CardDetail({ cardId, onClose }) {
           <h2 className="text-xl font-semibold mb-4 pr-8">{card.title}</h2>
 
           {/* Labels */}
-          {card.labels?.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-4">
-              {card.labels.map(({ label }) => (
+          <div className="mb-4 relative">
+            <div className="flex items-center gap-2 flex-wrap">
+              {card.labels?.map(({ label }) => (
                 <span
                   key={label.id}
                   className="px-2 py-0.5 rounded text-xs text-white font-medium"
@@ -93,35 +95,50 @@ export default function CardDetail({ cardId, onClose }) {
                   {label.name || ''}
                 </span>
               ))}
+              <button
+                onClick={() => setShowLabels((v) => !v)}
+                className="text-xs text-gray-600 bg-gray-100 hover:bg-gray-200 rounded px-2 py-1"
+              >
+                + Labels
+              </button>
             </div>
-          )}
+            {showLabels && boardId && (
+              <LabelPicker
+                boardId={boardId}
+                cardId={cardId}
+                cardLabels={card.labels || []}
+                onClose={() => setShowLabels(false)}
+              />
+            )}
+          </div>
 
           {/* Due Date */}
-          {card.dueDate && (
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-sm text-gray-500">Due date:</span>
-              <span
-                className={`px-2 py-0.5 rounded text-xs font-medium ${
-                  card.isCompleted
-                    ? 'bg-green-100 text-green-700'
-                    : overdue
-                    ? 'bg-red-100 text-red-700'
-                    : 'bg-yellow-100 text-yellow-700'
-                }`}
-              >
-                {format(new Date(card.dueDate), 'MMM d, yyyy')}
-              </span>
-              <input
-                type="checkbox"
-                checked={card.isCompleted}
-                onChange={(e) => updateCard.mutate({ isCompleted: e.target.checked })}
-                className="rounded"
-              />
-              <label className="text-xs text-gray-500">
-                {card.isCompleted ? 'Complete' : 'Mark complete'}
-              </label>
-            </div>
-          )}
+          <div className="flex items-center gap-2 mb-4 flex-wrap">
+            <span className="text-sm text-gray-500">Due date:</span>
+            <input
+              type="datetime-local"
+              value={card.dueDate ? format(new Date(card.dueDate), "yyyy-MM-dd'T'HH:mm") : ''}
+              onChange={(e) => updateCard.mutate({ dueDate: e.target.value ? new Date(e.target.value).toISOString() : null })}
+              className="border rounded px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            {card.dueDate && (
+              <>
+                <span
+                  className={`px-2 py-0.5 rounded text-xs font-medium ${
+                    card.isCompleted ? 'bg-green-100 text-green-700' : overdue ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
+                  }`}
+                >
+                  {card.isCompleted ? 'Complete' : overdue ? 'Overdue' : 'Due ' + format(new Date(card.dueDate), 'MMM d')}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={card.isCompleted}
+                  onChange={(e) => updateCard.mutate({ isCompleted: e.target.checked })}
+                  className="rounded"
+                />
+              </>
+            )}
+          </div>
 
           {/* Description */}
           <div className="mb-6">
